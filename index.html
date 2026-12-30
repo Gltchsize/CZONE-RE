@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CZONE RE, le reverse engineering expliqué en français</title>
+<meta name="description" content="CZONE RE désassemble les fichiers PE, ELF et Mach-O et explique les instructions en français. Assembleur, pseudo-code, graphe, débogueur et 290 outils, en local sur Windows.">
+<meta name="theme-color" content="#0c0d13">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="CZONE RE">
+<meta property="og:description" content="Ouvre un binaire. Lis ce qu’il fait. Un atelier de reverse engineering pour Windows, expliqué en français.">
+<meta property="og:image" content="https://czone-re.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://czone-re.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://czone-re.vercel.app/">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/playfair.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="stylesheet" href="assets/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 4C6 4 6 6 6 8s0 3.2-2 4c2 .8 2 2 2 4s0 4 2.500 4M15.500 4C18 4 18 6 18 8s0 3.200 2 4c-2 .8-2 2-2 4s0 4-2.500 4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M6 4.500h12v15H7.500A1.500 1.500 0 0 1 6 18zM6 18a1.500 1.500 0 0 1 1.500-1.500H18M9.500 8h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h10.500v10.500H9zM15 9V4.500H4.500V15H9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+</svg>
+
+<header class="bar">
+  <nav class="pill" aria-label="Navigation principale">
+    <a class="brand" href="#haut" aria-label="CZONE RE, haut de page"><img src="assets/img/logo.webp" width="30" height="30" alt=""><span>CZONE <b>RE</b></span></a>
+    <div class="links">
+      <a href="#lecture">Lecture</a>
+      <a href="#graphe">Graphe</a>
+      <a href="#captures">Captures</a>
+      <a href="#atelier">Atelier</a>
+      <a href="#raccourcis">Raccourcis</a>
+    </div>
+    <a class="btn small" href="#installer">Installer</a>
+  </nav>
+</header>
+
+<main id="contenu">
+
+<section class="hero" id="haut" data-scene="hero">
+  <div class="wrap">
+    <p class="hexline" aria-hidden="true"></p>
+    <h1 aria-label="Ouvre un binaire. Lis ce qu’il fait."><span>Ouvre un binaire.</span> <span>Lis ce qu’il fait.</span></h1>
+    <div class="hero-foot">
+      <p class="lead">CZONE RE désassemble les fichiers PE, ELF et Mach-O, puis t’explique les instructions courantes en français. L’analyse se fait sur ton PC, sans lancer le fichier.</p>
+      <div class="cta">
+        <a class="btn big js-download" href="telecharger/CZoneRE_Setup_1.3.0.exe" download><svg><use href="#i-down"/></svg>Télécharger pour Windows</a>
+        <p class="meta">Version 1.3.0 · 3,1&nbsp;Mo · Windows 64 bits</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="exploded" id="fichier" data-scene="stack">
+  <div class="pin">
+    <div class="wrap">
+      <div class="ex-text">
+        <h2>L’app, ouverte par elle-même.</h2>
+        <p class="lead">Voici CZoneRE.exe&nbsp;: 253&nbsp;440&nbsp;octets, 7&nbsp;920 cubes. Chaque cube résume 32 octets réels du programme. Plus leur valeur est haute, plus il brille.</p>
+        <ol class="sections" aria-label="Sections du fichier">
+          <li><button type="button" data-s="0"><code>En-tête</code><span>1 024 octets</span></button><p>La carte du fichier. Windows la lit en premier.</p></li>
+          <li><button type="button" data-s="1"><code>.text</code><span>99 328 octets</span></button><p>Les instructions que le processeur exécute.</p></li>
+          <li><button type="button" data-s="2"><code>.rdata</code><span>50 688 octets</span></button><p>Les constantes, les textes et la liste des imports.</p></li>
+          <li><button type="button" data-s="3"><code>.data</code><span>3 072 octets</span></button><p>Les variables que le programme modifie.</p></li>
+          <li><button type="button" data-s="4"><code>.pdata</code><span>5 632 octets</span></button><p>Les repères qui servent à dérouler la pile.</p></li>
+          <li><button type="button" data-s="5"><code>.reloc</code><span>1 024 octets</span></button><p>Les adresses à corriger au chargement.</p></li>
+          <li><button type="button" data-s="6"><code>.rsrc</code><span>92 672 octets</span></button><p>Les ressources, dont l’icône CZ.</p></li>
+        </ol>
+      </div>
+    </div>
+    <div class="tags" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="reading" id="lecture" data-scene="reading">
+  <div class="wrap">
+    <div class="head">
+      <h2>Le même code, deux lectures.</h2>
+      <div>
+        <p class="lead">Voici le point d’entrée de CZoneRE.exe. Choisis une ligne, puis change de mode&nbsp;: tu gardes ta place.</p>
+        <div class="seg" role="group" aria-label="Mode de lecture">
+          <button type="button" data-mode="classic" aria-pressed="true"><svg><use href="#i-code"/></svg>Classique</button>
+          <button type="button" data-mode="simple" aria-pressed="false"><svg><use href="#i-book"/></svg>Simplifié</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage3d">
+      <div class="flip" data-mode="classic">
+        <div class="face front">
+          <div class="asm" role="listbox" aria-label="Instructions" tabindex="0"></div>
+          <aside class="inspect" aria-live="polite"><h3></h3><code></code><p></p></aside>
+        </div>
+        <div class="face back" inert>
+          <div class="guide-top"><p class="count"></p><div class="track"><i></i></div>
+            <div class="steps-nav"><button type="button" class="btn ghost" data-step="-1">Précédent</button><button type="button" class="btn" data-step="1">Étape suivante</button></div></div>
+          <ol class="steps"></ol>
+          <div class="explain" aria-live="polite"><code></code><h3></h3><p></p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="graph" id="graphe" data-scene="graph">
+  <div class="pin">
+    <div class="wrap">
+      <div class="gr-text">
+        <h2>Suis le chemin, pas la liste.</h2>
+        <p class="lead">Les 21 blocs de la fonction 0x13A1C, celle que l’app rejoint au démarrage. Plus un bloc contient d’octets, plus il est grand.</p>
+        <ul class="legend">
+          <li><i style="--c:var(--mint)"></i>Saut</li>
+          <li><i style="--c:var(--violet)"></i>Suite du code</li>
+          <li><i style="--c:var(--coral)"></i>Fin</li>
+        </ul>
+        <p class="note">Dans CZONE RE, <kbd>Espace</kbd> bascule entre le code et le graphe. Un double-clic sur un bloc ouvre ses instructions.</p>
+      </div>
+    </div>
+    <div class="gtags" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="shots" id="captures" data-scene="shots">
+  <div class="wrap head">
+    <h2>Tout tient dans une fenêtre.</h2>
+    <p class="lead shot-text" aria-live="polite"></p>
+  </div>
+  <div class="deck" role="group" aria-label="Captures de l’application"></div>
+  <div class="wrap shot-nav">
+    <button type="button" class="round" data-go="-1" aria-label="Capture précédente"><svg><use href="#i-left"/></svg></button>
+    <div class="shot-tabs"></div>
+    <button type="button" class="round" data-go="1" aria-label="Capture suivante"><svg><use href="#i-right"/></svg></button>
+  </div>
+</section>
+
+<section class="lab" id="atelier" data-scene="lab">
+  <div class="wrap">
+    <div class="head">
+      <h2>290 outils pour faire parler des octets.</h2>
+      <p class="lead">L’Atelier s’ouvre avec <kbd>Ctrl</kbd>&nbsp;<kbd>L</kbd>, même sans fichier. En voici huit qui fonctionnent dans cette page. Change les octets pour voir.</p>
+    </div>
+    <div class="lab-grid">
+      <div class="try">
+        <label for="bytes">Octets hexadécimaux</label>
+        <textarea id="bytes" rows="2" spellcheck="false" autocomplete="off" autocapitalize="characters">43 5A 4F 4E 45 00 00 00 20 34 31 32 FF 00 10 01</textarea>
+        <div class="presets">
+          <button type="button" data-bytes="43 5A 4F 4E 45 00 00 00 20 34 31 32 FF 00 10 01">Exemple de l’app</button>
+          <button type="button" data-bytes="4D 5A 90 00 03 00 00 00 04 00 00 00 FF FF 00 00">En-tête MZ</button>
+          <button type="button" data-bytes="C0 A8 01 01 00 00 80 3F DB 0F 49 40 FF FF FF FF">Adresse et flottants</button>
+        </div>
+        <p class="err" role="status"></p>
+        <dl class="out"></dl>
+      </div>
+      <div class="index">
+        <label for="find">Chercher dans les 290 outils</label>
+        <input id="find" type="search" placeholder="base64, entropie, FILETIME…" autocomplete="off">
+        <div class="fam" role="group" aria-label="Familles d’outils"></div>
+        <p class="found" role="status"></p>
+        <ol class="tools" tabindex="0" aria-label="Outils de l’Atelier"></ol>
+      </div>
+    </div>
+    <dl class="more">
+      <div><dt>Débogueur Windows</dt><dd>Points d’arrêt, registres, threads et pile d’appels. Il ne lance un programme que si tu le demandes.</dd></div>
+      <div><dt>Plugins Python</dt><dd>Écris un script dans l’app ou charge un fichier <code>.py</code>, exécuté sur la session ouverte.</dd></div>
+      <div><dt>Empreinte du fichier</dt><dd>Compilateur, packer, entropie par section, hachage SHA-256 et métadonnées .NET.</dd></div>
+      <div><dt>Projets <code>.czproj</code></dt><dd>Tes notes, noms de fonctions et favoris restent attachés au binaire.</dd></div>
+      <div><dt>Références croisées</dt><dd>Retrouve les endroits du code qui mènent à l’adresse choisie.</dd></div>
+      <div><dt>Comparaison</dt><dd>Mets deux binaires face à face et compte les octets qui changent.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="keys" id="raccourcis" data-scene="keys">
+  <div class="wrap">
+    <div class="head">
+      <h2>Garde les mains sur le clavier.</h2>
+      <p class="readout" aria-live="polite"><kbd></kbd><span></span></p>
+    </div>
+  </div>
+  <div class="kb-stage"><div class="kb" role="group" aria-label="Clavier des raccourcis"></div></div>
+  <div class="wrap"><p class="kb-hint">Appuie sur <b>Ctrl</b>, <b>Maj</b> ou <b>Alt</b> pour changer de couche.</p>
+    <div class="kb-tabs" role="group" aria-label="Couche de raccourcis"></div><dl class="kb-list"></dl></div>
+</section>
+
+<section class="install" id="installer" data-scene="logo">
+  <div class="wrap">
+    <div class="in-text">
+      <h2>Installe CZONE RE.</h2>
+      <a class="btn big js-download" href="telecharger/CZoneRE_Setup_1.3.0.exe" download><svg><use href="#i-down"/></svg>Télécharger la version 1.3.0</a>
+      <p class="started" role="status"></p>
+      <ol class="todo">
+        <li><h3>Vérifie que .NET 10 est là</h3><p>L’app a besoin du <a href="https://dotnet.microsoft.com/download/dotnet/10.0" target="_blank" rel="noopener">.NET Desktop Runtime 10, version x64</a>, publié par Microsoft.</p></li>
+        <li><h3>Ouvre l’installeur</h3><p>Il pèse 3,1&nbsp;Mo et place l’app dans Program Files. Il n’est pas signé, donc Windows peut afficher un avertissement. Compare d’abord son empreinte.</p>
+          <div class="hash"><code>8404f522aa4458a57806aae1696a16ad53a136d76215992c8e2b3edada86156a</code><button type="button" class="round" aria-label="Copier l’empreinte SHA-256"><svg><use href="#i-copy"/></svg></button></div>
+          <p class="cmd">Dans PowerShell&nbsp;: <code>Get-FileHash .\CZoneRE_Setup_1.3.0.exe</code></p></li>
+        <li><h3>Commence par un fichier connu</h3><p>Clique sur «&nbsp;Essayer avec CZONE RE&nbsp;»&nbsp;: l’app s’analyse elle-même, comme sur cette page.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="faq" aria-labelledby="faq-t">
+  <div class="wrap">
+    <h2 id="faq-t">Avant de te lancer</h2>
+    <div class="qa">
+      <details><summary>Le fichier que j’ouvre est-il exécuté&nbsp;?</summary><p>Non. L’ouverture est une lecture statique. Seul le débogueur lance un programme, et c’est une action séparée que tu déclenches toi-même.</p></details>
+      <details><summary>Mes fichiers quittent-ils mon PC&nbsp;?</summary><p>Non. L’analyse et les 290 outils de l’Atelier travaillent en local.</p></details>
+      <details><summary>Quels fichiers puis-je ouvrir&nbsp;?</summary><p>Les formats PE (EXE, DLL, SYS), ELF et Mach-O, en x86, x86-64, ARM et ARM64. La prise en charge ARM est plus récente et a été moins éprouvée. Pour un programme .NET, l’app montre les métadonnées mais ne décompile pas l’IL.</p></details>
+      <details><summary>Le pseudo-code est-il fiable&nbsp;?</summary><p>C’est une estimation, comme le graphe et la liste des fonctions. Il aide à comprendre vite. L’assembleur reste la référence.</p></details>
+      <details><summary>Faut-il déjà connaître l’assembleur&nbsp;?</summary><p>Non. Le mode Simplifié avance étape par étape avec une phrase en français, et un lexique explique les mots du métier. Les instructions rares restent affichées telles quelles.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>N’analyse que des fichiers que tu as le droit d’étudier.</p>
+    <nav aria-label="Liens"><a href="https://discord.gg/czoneontop" target="_blank" rel="noopener">Discord</a><a href="#haut">Haut de page</a></nav>
+    <p>© 2026 CZONE</p>
+  </div>
+</footer>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
