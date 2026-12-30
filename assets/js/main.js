@@ -348,7 +348,7 @@ function start({ createScene, SECTIONS, clamp, smooth, mix }) {
 
     // Logo
     const lg = holds[holds.length - 1], lp = clamp((sy - lg.a) / H);
-    pose(S.spots[3], wide ? 4.1 * k : 0, wide ? .35 + Math.max(0, (sy - lg.y - lg.h + innerHeight) / H) * 9 : 2.2 + Math.max(0, (sy - lg.y) / H) * 9.75, 1, -.08 + py * .3, (still ? -.35 : Math.sin(t * .5) * .5) + px * .8 + (1 - lp) * .8, 0, (wide ? 1.02 : .6) * k);
+    pose(S.spots[3], wide ? 4.1 * k * (1 - (1 - snug) * .4) : 0, wide ? .35 + Math.max(0, (sy - lg.y - lg.h + innerHeight) / H) * 9 : 2.2 + Math.max(0, (sy - lg.y) / H) * 9.75, 1, -.08 + py * .3, (still ? -.35 : Math.sin(t * .5) * .5) + px * .8 + (1 - lp) * .8, 0, (wide ? 1.02 * snug : .6) * k);
 
     S.render();
 
