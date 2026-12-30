@@ -328,7 +328,9 @@ function start({ createScene, SECTIONS, clamp, smooth, mix }) {
 
     // Onde
     const w0 = from.wave || to.wave, w1 = to.wave || from.wave;
-    if (w0) { const w = w0.map((v, n) => mix(v, w1[n], q)); pose(S.spots[0], w[0], w[1] + (from.id === 'hero' ? Math.min(sy / H, 1) * 1.5 + (wide ? clamp(W / H - 1.6, 0, .5) * 2 * (1 - q) : 0) : 0), w[2], w[3] + py * .12, w[4] + px * .22, w[5], w[6] * (wide ? 1 : .72)); }
+    // Fenêtre haute : l'onde remonte et se resserre pour laisser le titre lisible.
+    const tall = wide && from.id === 'hero' ? clamp((1.35 - W / H) / .5) * (1 - q) : 0;
+    if (w0) { const w = w0.map((v, n) => mix(v, w1[n], q)); pose(S.spots[0], w[0], w[1] + (from.id === 'hero' ? Math.min(sy / H, 1) * 1.5 + (wide ? clamp(W / H - 1.6, 0, .5) * 2 * (1 - q) : 0) : 0) + tall * 1.15, w[2], w[3] + py * .12, w[4] + px * .22, w[5], w[6] * (wide ? 1 - tall * .3 : .72)); }
 
     // Fichier
     const st = holds.find(h => h.id === 'stack'), sp = clamp((sy - st.y) / (st.h - innerHeight));
@@ -336,7 +338,8 @@ function start({ createScene, SECTIONS, clamp, smooth, mix }) {
     const cur = sp < .22 ? -1 : Math.min(6, Math.floor((sp - .24) / .72 * 7)), want = over >= 0 ? over : Math.max(cur, sp < .22 ? -1 : 0);
     if (want !== active) { active = want; rows.forEach((r, n) => r.classList.toggle('on', n === want)); }
     for (let n = 0; n < 7; n++) { const goal = want < 0 ? .75 : n === want ? 1 : 0; hot[n] += (goal - hot[n]) * (still ? 1 : 1 - Math.exp(-dt * 8)); U.uHot.value[n] = hot[n]; }
-    pose(S.spots[1], wide ? 3.6 * k : 0, wide ? -.15 : 2.5, wide ? 0 : -2, .44 + py * .16, -.48 - sp * .62 + px * .45 + (still ? 0 : Math.sin(t * .25) * .06), 0, (wide ? .86 : .56) * k);
+    const snug = wide ? 1 - clamp((1.35 - W / H) / .5) * .13 : 1;
+    pose(S.spots[1], wide ? 3.6 * k * (1 - (1 - snug) * .7) : 0, wide ? -.15 : 2.5, wide ? 0 : -2, .44 + py * .16, -.48 - sp * .62 + px * .45 + (still ? 0 : Math.sin(t * .25) * .06), 0, (wide ? .86 * snug : .56) * k);
 
     // Graphe : la caméra descend de l'entrée jusqu'à la sortie.
     const gr = holds.find(h => h.id === 'graph'), gp = clamp((sy - gr.y) / (gr.h - innerHeight));
@@ -372,7 +375,7 @@ function start({ createScene, SECTIONS, clamp, smooth, mix }) {
   const kb = $('.kb'), stage = $('.kb-stage');
   function tilt() { if (still || !wide) return; const r = stage.getBoundingClientRect(), a = clamp(1 - (r.top + r.height / 2) / innerHeight * .9); kb.style.setProperty('--tilt', mix(58, 20, a) + 'deg'); kb.style.setProperty('--roll', mix(-7, 1.5, a) + 'deg'); }
 
-  let last = performance.now(), slow = 0, count = 0;
+  let last = performance.now(), slow = 0, count = -60, strikes = 0;
   function loop(now) {
     requestAnimationFrame(loop);
     if (document.hidden) { last = now; return; }
@@ -380,7 +383,7 @@ function start({ createScene, SECTIONS, clamp, smooth, mix }) {
     if (still) { if (!need && sy === scrollY) return; need = false; }
     frame(dt);
     // Si le GPU peine, la définition baisse avant la fluidité.
-    if (!still && raw < 400) { slow += raw; if (++count === 50) { if (slow / count > 26) S.lower(); slow = count = 0; } }
+    if (!still && raw < 400 && document.hasFocus()) { if (count >= 0) slow += raw; if (++count === 60) { strikes = slow / count > 25 ? strikes + 1 : 0; if (strikes === 2) { S.lower(); strikes = 0; } slow = count = 0; } }
   }
   measure(); tilt();
   addEventListener('resize', () => { measure(); need = true; });
